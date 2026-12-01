@@ -133,6 +133,19 @@ func Parse(opts ...ParseOption) (Cloud, gophercloud.EndpointOpts, *tls.Config, e
 		}
 	}
 
+	for key, value := range map[string]string{
+		"identity_provider": cloud.IdentityProvider,
+		"protocol":          cloud.Protocol,
+	} {
+		if current := cloud.Auth[key]; value == "" || (current != nil && current != "") {
+			continue
+		}
+		if cloud.Auth == nil {
+			cloud.Auth = make(map[string]any)
+		}
+		cloud.Auth[key] = value
+	}
+
 	if options.envFallback {
 		fillAuthFromEnv(&cloud)
 	}
@@ -327,6 +340,8 @@ var authEnvVars = []struct {
 	{"application_credential_id", []string{"OS_APPLICATION_CREDENTIAL_ID"}},
 	{"application_credential_name", []string{"OS_APPLICATION_CREDENTIAL_NAME"}},
 	{"application_credential_secret", []string{"OS_APPLICATION_CREDENTIAL_SECRET"}},
+	{"identity_provider", []string{"OS_IDENTITY_PROVIDER"}},
+	{"protocol", []string{"OS_PROTOCOL"}},
 }
 
 func fillAuthFromEnv(cloud *Cloud) {

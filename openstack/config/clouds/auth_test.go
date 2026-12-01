@@ -824,3 +824,37 @@ clouds:
 	th.AssertNoErr(t, err)
 	th.AssertEquals(t, "shared", opts.(*auth.V3WebSSOOpts).CacheNamespace)
 }
+
+func TestWebSSOTopLevelFederationSettings(t *testing.T) {
+	const cloudsYAML = `
+clouds:
+  top:
+    auth_type: v3websso
+    identity_provider: idp
+    protocol: openid
+    auth:
+      auth_url: https://identity.example/v3
+  both:
+    auth_type: v3websso
+    identity_provider: ignored
+    protocol: ignored
+    auth:
+      auth_url: https://identity.example/v3
+      identity_provider: idp
+      protocol: openid
+`
+	for _, name := range []string{"top", "both"} {
+		t.Run(name, func(t *testing.T) {
+			cloud, _, _, err := clouds.Parse(
+				clouds.WithCloudName(name),
+				clouds.WithCloudsYAML(strings.NewReader(cloudsYAML)),
+			)
+			th.AssertNoErr(t, err)
+			opts, err := cloud.ToAuthOptions()
+			th.AssertNoErr(t, err)
+			websso := opts.(*auth.V3WebSSOOpts)
+			th.AssertEquals(t, "idp", websso.IdentityProviderName)
+			th.AssertEquals(t, "openid", websso.Protocol)
+		})
+	}
+}
