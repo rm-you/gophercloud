@@ -825,6 +825,72 @@ clouds:
 	th.AssertEquals(t, "shared", opts.(*auth.V3WebSSOOpts).CacheNamespace)
 }
 
+func TestFederatedEnvFallback(t *testing.T) {
+	const cloudsYAML = `
+clouds:
+  oidc:
+    auth_type: v3oidcclientcredentials
+    auth:
+      auth_url: https://identity.example/v3
+      client_id: yaml-client
+  websso:
+    auth_type: v3websso
+    auth:
+      auth_url: https://identity.example/v3
+`
+	t.Setenv("OS_IDENTITY_PROVIDER", "env-idp")
+	t.Setenv("OS_PROTOCOL", "env-protocol")
+	t.Setenv("OS_CLIENT_ID", "env-client")
+	t.Setenv("OS_CLIENT_SECRET", "env-secret")
+	t.Setenv("OS_DISCOVERY_ENDPOINT", "https://idp.example/discovery")
+	t.Setenv("OS_ACCESS_TOKEN_ENDPOINT", "https://idp.example/token")
+	t.Setenv("OS_ACCESS_TOKEN_TYPE", "id_token")
+	t.Setenv("OS_OPENID_SCOPE", "openid profile")
+	t.Setenv("OS_REDIRECT_HOST", "127.0.0.1")
+	t.Setenv("OS_REDIRECT_PORT", "9990")
+
+	parse := func(t *testing.T, name string, opts ...clouds.ParseOption) (auth.Authenticator, error) {
+		cloud, _, _, err := clouds.Parse(append(opts,
+			clouds.WithCloudName(name),
+			clouds.WithCloudsYAML(strings.NewReader(cloudsYAML)),
+		)...)
+		th.AssertNoErr(t, err)
+		return cloud.ToAuthOptions()
+	}
+
+	t.Run("off by default", func(t *testing.T) {
+		opts, err := parse(t, "websso")
+		th.AssertNoErr(t, err)
+		websso := opts.(*auth.V3WebSSOOpts)
+		th.AssertEquals(t, "", websso.IdentityProviderName)
+		th.AssertEquals(t, 0, websso.RedirectPort)
+	})
+
+	t.Run("oidc", func(t *testing.T) {
+		opts, err := parse(t, "oidc", clouds.WithEnvFallback())
+		th.AssertNoErr(t, err)
+		oidc := opts.(*auth.V3OIDCClientCredentialsOpts)
+		th.AssertEquals(t, "env-idp", oidc.IdentityProviderName)
+		th.AssertEquals(t, "env-protocol", oidc.Protocol)
+		th.AssertEquals(t, "yaml-client", oidc.ClientID)
+		th.AssertEquals(t, "env-secret", oidc.ClientSecret)
+		th.AssertEquals(t, "https://idp.example/discovery", oidc.DiscoveryEndpoint)
+		th.AssertEquals(t, "https://idp.example/token", oidc.AccessTokenEndpoint)
+		th.AssertEquals(t, "id_token", oidc.AccessTokenType)
+		th.AssertEquals(t, "openid profile", oidc.OIDCScope)
+	})
+
+	t.Run("websso", func(t *testing.T) {
+		opts, err := parse(t, "websso", clouds.WithEnvFallback())
+		th.AssertNoErr(t, err)
+		websso := opts.(*auth.V3WebSSOOpts)
+		th.AssertEquals(t, "env-idp", websso.IdentityProviderName)
+		th.AssertEquals(t, "env-protocol", websso.Protocol)
+		th.AssertEquals(t, "127.0.0.1", websso.RedirectHost)
+		th.AssertEquals(t, 9990, websso.RedirectPort)
+	})
+}
+
 func TestWebSSOTopLevelFederationSettings(t *testing.T) {
 	const cloudsYAML = `
 clouds:

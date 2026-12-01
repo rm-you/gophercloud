@@ -342,6 +342,16 @@ var authEnvVars = []struct {
 	{"application_credential_secret", []string{"OS_APPLICATION_CREDENTIAL_SECRET"}},
 	{"identity_provider", []string{"OS_IDENTITY_PROVIDER"}},
 	{"protocol", []string{"OS_PROTOCOL"}},
+	{"client_id", []string{"OS_CLIENT_ID"}},
+	{"client_secret", []string{"OS_CLIENT_SECRET"}},
+	{"access_token_endpoint", []string{"OS_ACCESS_TOKEN_ENDPOINT"}},
+	{"access_token_type", []string{"OS_ACCESS_TOKEN_TYPE"}},
+	{"discovery_endpoint", []string{"OS_DISCOVERY_ENDPOINT"}},
+	{"openid_scope", []string{"OS_OPENID_SCOPE"}},
+	{"oauth2_endpoint", []string{"OS_OAUTH2_ENDPOINT"}},
+	{"oauth2_client_id", []string{"OS_OAUTH2_CLIENT_ID"}},
+	{"redirect_host", []string{"OS_REDIRECT_HOST"}},
+	{"redirect_port", []string{"OS_REDIRECT_PORT"}},
 }
 
 func fillAuthFromEnv(cloud *Cloud) {
